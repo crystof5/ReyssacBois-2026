@@ -218,6 +218,9 @@ export async function POST(req: Request) {
       (process.env.SMTP_SECURE ?? "").toLowerCase() === "true" ? true : smtpPort === 465
     const smtpUser = process.env.SMTP_USER
     const smtpPass = process.env.SMTP_PASS
+    // Vérification du certificat TLS active par défaut. Ne pas définir
+    // SMTP_TLS_REJECT_UNAUTHORIZED=false : le certificat de smtp-relay.brevo.com est valide
+    // (vérifié en déc. 2026), et le désactiver exposerait l'envoi à une interception.
     const tlsRejectUnauthorized =
       (process.env.SMTP_TLS_REJECT_UNAUTHORIZED ?? "true").toLowerCase() !== "false"
     const smtpName =
