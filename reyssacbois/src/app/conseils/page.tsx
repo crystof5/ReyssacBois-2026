@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { Metadata } from "next"
+import { buildOpenGraph } from "@/lib/meta"
 import Container from "@/components/ui/Container"
 import PageHeader from "@/components/pages/PageHeader"
 import LocalSeoBand from "@/components/LocalSeoBand"
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   description:
     "Guides pratiques de Reyssac Bois, négoce de bois près d'Agen : choisir son contreplaqué, ses bois de charpente, sa terrasse, son bardage et son traitement.",
   alternates: { canonical: "/conseils" },
-  openGraph: { title: "Conseils bois – Reyssac Bois", url: "/conseils" },
+  openGraph: buildOpenGraph({ title: "Conseils bois – Reyssac Bois", url: "/conseils" }),
 }
 
 export default async function ConseilsPage() {

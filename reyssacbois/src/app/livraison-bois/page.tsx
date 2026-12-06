@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { Metadata } from "next"
+import { buildOpenGraph } from "@/lib/meta"
 import Container from "@/components/ui/Container"
 import PageHeader, { PageCard } from "@/components/pages/PageHeader"
 import FaqSection from "@/components/pages/FaqSection"
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: page.metaTitle,
     description: page.description,
     alternates: { canonical: "/livraison-bois" },
-    openGraph: { title: page.title, description: page.description, url: "/livraison-bois" },
+    openGraph: buildOpenGraph({ title: page.title, description: page.description, url: "/livraison-bois" }),
   }
 }
 

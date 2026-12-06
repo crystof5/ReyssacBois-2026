@@ -83,7 +83,7 @@ export default function CookieConsent() {
                 <p className="text-sm font-semibold text-gray-900">
                   Cookies & confidentialité
                 </p>
-                <p className="text-sm text-gray-600 break-words">
+                <p className="text-[13px] leading-snug sm:text-sm text-gray-600 break-words">
                   Nous utilisons des cookies <span className="font-medium">uniquement</span> pour mesurer l’audience (Google Analytics), si vous l’acceptez.
                   Vous pouvez accepter, refuser ou personnaliser à tout moment.
                 </p>
@@ -98,25 +98,26 @@ export default function CookieConsent() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+              {/* Mobile : 3 boutons sur une ligne (le bandeau masquait la moitié de l'écran). */}
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-row sm:items-center sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setShowSettings(true)}
-                  className="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-600/20"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-2 sm:px-4 py-2 text-[13px] sm:text-sm font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-600/20"
                 >
                   Personnaliser
                 </button>
                 <button
                   type="button"
                   onClick={refuseAll}
-                  className="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-600/20"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-200 bg-white px-2 sm:px-4 py-2 text-[13px] sm:text-sm font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-600/20"
                 >
                   Tout refuser
                 </button>
                 <button
                   type="button"
                   onClick={acceptAll}
-                  className="inline-flex items-center justify-center rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-600/30"
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-green-700 px-2 sm:px-4 py-2 text-[13px] sm:text-sm font-medium text-white shadow-sm hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-600/30"
                 >
                   Tout accepter
                 </button>

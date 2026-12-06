@@ -117,14 +117,51 @@ export default function PromoModal({ promo, mode = "public", onRequestClose }: P
       return
     }
 
+    let dismissed = false
     try {
-      const dismissed = window.localStorage.getItem(`promoDismissed::${promoKey}`)
-      setOpen(!dismissed)
-      setEntered(false)
+      dismissed = Boolean(window.localStorage.getItem(`promoDismissed::${promoKey}`))
     } catch {
-      setOpen(true)
-      setEntered(false)
+      // stockage indisponible : on affiche quand même (après engagement)
     }
+    setEntered(false)
+    if (dismissed) {
+      setOpen(false)
+      return
+    }
+
+    // Pas d'ouverture immédiate à l'arrivée sur la page : une modale plein écran affichée
+    // dès l'arrivée depuis Google est un « interstitiel intrusif » (pénalisé sur mobile)
+    // et gêne la lecture. On attend un signal d'engagement : défilement ou 12 s sur la page.
+    let done = false
+    let timer = 0
+    // Jamais par-dessus une saisie en cours (formulaire de contact, recherche) ni sur /contact :
+    // on repousse, sinon le visiteur continue de taper dans un champ caché par la modale.
+    const isBusy = () => {
+      if (window.location.pathname.startsWith("/contact")) return true
+      const el = document.activeElement as HTMLElement | null
+      return !!el && (el.matches("input, textarea, select") || el.isContentEditable)
+    }
+    const show = () => {
+      if (done) return
+      if (isBusy()) {
+        window.clearTimeout(timer)
+        timer = window.setTimeout(show, 8000)
+        return
+      }
+      done = true
+      setOpen(true)
+      cleanup()
+    }
+    const onScroll = () => {
+      if (window.scrollY > window.innerHeight * 0.6) show()
+    }
+    timer = window.setTimeout(show, 12000)
+    window.addEventListener("scroll", onScroll, { passive: true })
+    function cleanup() {
+      window.clearTimeout(timer)
+      window.removeEventListener("scroll", onScroll)
+    }
+    return cleanup
   }, [isPreview, promo, promoKey])
 
   useEffect(() => {

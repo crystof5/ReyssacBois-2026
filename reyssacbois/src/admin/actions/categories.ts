@@ -226,6 +226,8 @@ export async function updateCategoryAction(formData: FormData) {
   revalidatePath(`/admin/categories/${id}`)
   revalidatePath("/categories", "layout")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   revalidatePath(`/categories/${slug}`)
   redirect(`/admin/categories/${id}?saved=1`)
 }
@@ -260,6 +262,8 @@ export async function deleteCategoryIfOrphanAction(formData: FormData) {
   revalidatePath("/admin/categories")
   revalidatePath("/categories", "layout")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   redirect("/admin/categories")
 }
 
@@ -290,6 +294,8 @@ export async function detachProductsFromCategoryAction(
   revalidatePath(`/admin/categories/${catId}`)
   revalidatePath("/admin/produits")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   revalidatePath("/categories", "layout")
 
   return { ok: true }
@@ -353,6 +359,8 @@ export async function detachCategoryChildrenIfEmptyAction(
   revalidatePath("/admin/categories")
   revalidatePath("/categories", "layout")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
 
   return { ok: true }
 }

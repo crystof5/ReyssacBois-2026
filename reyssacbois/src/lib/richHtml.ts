@@ -40,7 +40,15 @@ export function richHtmlToPlainText(html: string) {
     .replace(/<\s*br\s*\/?>/gi, "\n")
     .replace(/<\/\s*p\s*>/gi, "\n\n")
     .replace(/<\/\s*li\s*>/gi, "\n")
+  // sanitize-html ré-échappe & < > dans le texte : on décode pour obtenir du vrai texte brut
+  // (sinon le JSON-LD contient « Douglas &amp; mélèze »). `&amp;` en dernier pour ne pas
+  // décoder deux fois. Sûr dans <JsonLd>, qui échappe `<`.
   const stripped = sanitizeHtml(withNewlines, { allowedTags: [], allowedAttributes: {} })
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/g, "&")
   return stripped.replace(/\n{3,}/g, "\n\n").trim()
 }
 

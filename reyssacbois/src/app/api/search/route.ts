@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma"
 import { getAdminUserFromRequest } from "@/lib/adminAuth"
 
 export const runtime = "nodejs"
-export const preferredRegion = ["fra1"]
+// Région : celle du projet (vercel.json), au plus près de la base Neon.
 
 type SearchCategory = {
   id: string

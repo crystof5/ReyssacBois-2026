@@ -105,6 +105,10 @@ export default function RichTextEditor({
         blockquote: false,
         codeBlock: false,
         code: false,
+        // StarterKit v3 embarque Link et Underline : on les coupe ici pour garder
+        // nos versions configurées ci-dessous (TipTap refuse deux extensions du même nom).
+        link: false,
+        underline: false,
       }),
       Underline,
       TextStyle,

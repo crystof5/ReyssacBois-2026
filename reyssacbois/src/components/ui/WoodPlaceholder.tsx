@@ -34,7 +34,7 @@ export default function WoodPlaceholder({
       <div className="relative flex flex-col items-center gap-2 text-[#6b4f2a]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/img/android-chrome-192x192.png"
+          src="/img/logo-reyssac-bois-160.webp"
           alt=""
           width={72}
           height={72}

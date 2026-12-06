@@ -5,6 +5,8 @@ import {
   DELIVERY_DEPARTMENTS,
   EXTENDED_DELIVERY_CITIES,
 } from "@/lib/business"
+import { getFeaturedCategoryLinks } from "@/lib/featuredCategories"
+import { DEFAULT_OG_IMAGE } from "@/lib/meta"
 
 export function JsonLd({ data }: { data: unknown }) {
   return (
@@ -17,18 +19,23 @@ export function JsonLd({ data }: { data: unknown }) {
 }
 
 export const BUSINESS_ID = `${absoluteUrl("/")}#business`
+export const WEBSITE_ID = `${absoluteUrl("/")}#website`
 
 function sameAsUrls(): string[] {
-  return [process.env.NEXT_PUBLIC_FACEBOOK_URL, process.env.NEXT_PUBLIC_INSTAGRAM_URL]
+  return [
+    BUSINESS.googleBusinessUrl,
+    process.env.NEXT_PUBLIC_FACEBOOK_URL,
+    process.env.NEXT_PUBLIC_INSTAGRAM_URL,
+  ]
     .map((v) => (v ?? "").trim())
     .filter((v) => /^https?:\/\//i.test(v))
 }
 
-export function LocalBusinessJsonLd() {
+export async function LocalBusinessJsonLd() {
   const { address, geo, openingHours } = BUSINESS
+  const featured = await getFeaturedCategoryLinks()
 
-  const data = {
-    "@context": "https://schema.org",
+  const business = {
     "@type": ["HomeAndConstructionBusiness", "Store"],
     "@id": BUSINESS_ID,
     name: BUSINESS.name,
@@ -36,11 +43,19 @@ export function LocalBusinessJsonLd() {
     description:
       "Vente et négoce de bois à Boé, aux portes d'Agen (ancienne scierie familiale fondée en 1850) : bois de charpente, contreplaqués et panneaux, bois de menuiserie et d'ébénisterie, bois exotiques, parquet, lambris, bardage, terrasses, quincaillerie. Découpe sur mesure, fabrication sur mesure et livraison en Lot-et-Garonne, Gers et Tarn-et-Garonne.",
     url: absoluteUrl("/"),
-    logo: absoluteUrl("/android-chrome-512x512.png"),
-    image: absoluteUrl("/android-chrome-512x512.png"),
+    logo: {
+      "@type": "ImageObject",
+      url: absoluteUrl("/logo-reyssac-bois.png"),
+      width: 512,
+      height: 512,
+    },
+    image: [absoluteUrl(DEFAULT_OG_IMAGE.url), absoluteUrl("/logo-reyssac-bois.png")],
     telephone: BUSINESS.phoneE164,
     email: BUSINESS.email,
     foundingDate: String(BUSINESS.foundingYear),
+    identifier: { "@type": "PropertyValue", propertyID: "SIRET", value: BUSINESS.siret },
+    vatID: BUSINESS.vatId,
+    currenciesAccepted: "EUR",
     priceRange: "€€",
     address: {
       "@type": "PostalAddress",
@@ -55,7 +70,7 @@ export function LocalBusinessJsonLd() {
       latitude: geo.latitude,
       longitude: geo.longitude,
     },
-    hasMap: BUSINESS.mapsUrl,
+    hasMap: BUSINESS.googleBusinessUrl,
     openingHoursSpecification: openingHours.slots.map((slot) => ({
       "@type": "OpeningHoursSpecification",
       dayOfWeek: openingHours.days,
@@ -93,10 +108,31 @@ export function LocalBusinessJsonLd() {
       "Fabrication sur mesure",
       "Livraison de bois",
     ],
+    // Familles de produits (liens vers les pages catégories) : aide moteurs et IA
+    // à relier l'établissement à ce qu'il vend.
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Catalogue bois Reyssac Bois",
+      url: absoluteUrl("/produits"),
+      itemListElement: featured.map((l) => ({
+        "@type": "OfferCatalog",
+        name: l.label,
+        url: absoluteUrl(l.href),
+      })),
+    },
     sameAs: sameAsUrls(),
   }
 
-  return <JsonLd data={data} />
+  const website = {
+    "@type": "WebSite",
+    "@id": WEBSITE_ID,
+    url: absoluteUrl("/"),
+    name: BUSINESS.name,
+    inLanguage: "fr-FR",
+    publisher: { "@id": BUSINESS_ID },
+  }
+
+  return <JsonLd data={{ "@context": "https://schema.org", "@graph": [business, website] }} />
 }
 
 export function BreadcrumbJsonLd({ items }: { items: { name: string; href: string }[] }) {

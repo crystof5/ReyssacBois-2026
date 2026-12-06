@@ -34,6 +34,15 @@ export const BUSINESS = {
   },
   mapsUrl:
     "https://www.google.com/maps/search/?api=1&query=Reyssac+Bois+1250+Avenue+du+Docteur+Jean+Nogu%C3%A8s+47550+Bo%C3%A9",
+  /**
+   * Fiche Google Business Profile (CID). Déduit de l'identifiant de lieu de la carte intégrée
+   * (0x12abb381555554cf:0xa1fac795a72fef80 → 0xa1fac795a72fef80 en décimal).
+   * Relie l'entité du site à la fiche Google (JSON-LD sameAs / hasMap).
+   */
+  googleBusinessUrl: "https://maps.google.com/?cid=11671860829853052800",
+  // Identifiants légaux (déjà publics dans les mentions légales).
+  siret: "41501001600012",
+  vatId: "FR43415010016",
 } as const
 
 /** Zone prioritaire : Agen, son agglomération et ses alentours. */

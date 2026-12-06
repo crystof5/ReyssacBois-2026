@@ -53,7 +53,7 @@ export default async function AdminLayout({
         {/* Sidebar + contenu */}
         <div className="flex flex-col gap-6 md:flex-row">
           <AdminSidebar />
-          <main className="min-w-0 flex-1">{children}</main>
+          <div className="min-w-0 flex-1">{children}</div>
         </div>
       </div>
     </div>

@@ -1,10 +1,11 @@
 import "./globals.css"
-import Navbar from "@/components/Navbar"
+import NavbarClient from "@/components/NavbarClient"
 import ConstructionBanner from "@/components/ConstructionBanner"
 import PromoModal from "@/components/PromoModal"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { getConstructionBannerSettings, getPromoModalSettings, getSiteFontSettings, getSiteImage, SITE_KEYS } from "@/admin/queries/siteSettings"
 import { getMetadataBaseUrl } from "@/lib/seo"
+import { DEFAULT_OG_IMAGE } from "@/lib/meta"
 import Link from "next/link"
 import CookieConsent from "@/components/CookieConsent"
 import CookieSettingsButton from "@/components/CookieSettingsButton"
@@ -31,25 +32,36 @@ import {
   Source_Sans_3,
 } from "next/font/google"
 
+// Préchargement : seule la police par défaut (Inter, active) est préchargée. Les autres
+// familles du sélecteur admin ne sont téléchargées que si elles sont utilisées ; les
+// précharger toutes (17 fichiers) concurrençait l'image LCP sur mobile.
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter", weight: ["400", "600", "700"] })
-const roboto = Roboto({ subsets: ["latin"], display: "swap", variable: "--font-roboto", weight: ["400", "500", "700"] })
-const openSans = Open_Sans({ subsets: ["latin"], display: "swap", variable: "--font-open-sans", weight: ["400", "600", "700"] })
-const lato = Lato({ subsets: ["latin"], display: "swap", variable: "--font-lato", weight: ["400", "700"] })
-const nunito = Nunito({ subsets: ["latin"], display: "swap", variable: "--font-nunito", weight: ["400", "600", "700"] })
-const dmSans = DM_Sans({ subsets: ["latin"], display: "swap", variable: "--font-dm-sans", weight: ["400", "500", "700"] })
-const sourceSans3 = Source_Sans_3({ subsets: ["latin"], display: "swap", variable: "--font-source-sans-3", weight: ["400", "600", "700"] })
-const poppins = Poppins({ subsets: ["latin"], display: "swap", variable: "--font-poppins", weight: ["400", "500", "600", "700"] })
-const montserrat = Montserrat({ subsets: ["latin"], display: "swap", variable: "--font-montserrat", weight: ["400", "500", "600", "700"] })
-const raleway = Raleway({ subsets: ["latin"], display: "swap", variable: "--font-raleway", weight: ["400", "600", "700"] })
-const merriweather = Merriweather({ subsets: ["latin"], display: "swap", variable: "--font-merriweather", weight: ["400", "700"] })
+const roboto = Roboto({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-roboto", weight: ["400", "500", "700"] })
+const openSans = Open_Sans({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-open-sans", weight: ["400", "600", "700"] })
+const lato = Lato({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-lato", weight: ["400", "700"] })
+const nunito = Nunito({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-nunito", weight: ["400", "600", "700"] })
+const dmSans = DM_Sans({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-dm-sans", weight: ["400", "500", "700"] })
+const sourceSans3 = Source_Sans_3({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-source-sans-3", weight: ["400", "600", "700"] })
+const poppins = Poppins({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-poppins", weight: ["400", "500", "600", "700"] })
+const montserrat = Montserrat({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-montserrat", weight: ["400", "500", "600", "700"] })
+const raleway = Raleway({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-raleway", weight: ["400", "600", "700"] })
+const merriweather = Merriweather({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-merriweather", weight: ["400", "700"] })
 // Police des titres de l'admin (design system DEV, classe font-heading).
-const archivo = Archivo({ subsets: ["latin"], display: "swap", variable: "--font-archivo", weight: ["600", "700", "800"] })
-const playfair = Playfair_Display({ subsets: ["latin"], display: "swap", variable: "--font-playfair", weight: ["400", "600", "700"] })
+const archivo = Archivo({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-archivo", weight: ["600", "700", "800"] })
+const playfair = Playfair_Display({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-playfair", weight: ["400", "600", "700"] })
 
-// Les réglages (promo/bannière) viennent de la DB et doivent refléter
-// immédiatement les changements admin (sans rebuild). On force donc du SSR.
-export const dynamic = "force-dynamic"
-export const revalidate = 0
+// Pages publiques en ISR : servies depuis le cache CDN Vercel (TTFB minimal sur mobile)
+// et régénérées au plus tard toutes les heures. Les actions admin invalident déjà le cache
+// (revalidatePath("/", "layout") / revalidateTag) : les modifications restent visibles
+// immédiatement après enregistrement, sans rebuild.
+export const revalidate = 3600
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Barre d'adresse mobile assortie à la navbar sombre.
+  themeColor: "#14201a",
+}
 
 export const metadata: Metadata = {
   metadataBase: getMetadataBaseUrl(),
@@ -59,14 +71,18 @@ export const metadata: Metadata = {
   },
   description:
     "Vente de bois à Agen : négoce familial et ancienne scierie à Boé depuis 1850. Charpente, contreplaqués, panneaux, bardage, terrasses. Débit, découpe, livraison.",
-  alternates: {
-    canonical: "/",
-  },
+  // Pas de canonical ici : un canonical "/" hérité ferait de toute page sans canonical
+  // propre un doublon de l'accueil. Chaque page déclare le sien.
   openGraph: {
     type: "website",
     locale: "fr_FR",
     siteName: "Reyssac Bois",
+    images: [DEFAULT_OG_IMAGE],
   },
+  twitter: {
+    card: "summary_large_image",
+  },
+  applicationName: "Reyssac Bois",
   manifest: "/manifest.json",
   icons: {
     // Google/desktop
@@ -124,14 +140,22 @@ export default async function RootLayout({
       ].join(" ")}
     >
       <body className="min-h-screen antialiased flex flex-col">
+        <a
+          href="#contenu"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-gray-900 focus:shadow-lg"
+        >
+          Aller au contenu
+        </a>
         {banner?.isVisible ? (
           <ConstructionBanner text={banner.text} textHtml={banner.textHtml} />
         ) : null}
-        <Navbar />
+        <NavbarClient />
         <HashScroll offsetPx={96} />
         <HashSections ids={["accueil", "catalogue", "qui-sommes-nous", "faq", "contact", "projets"]} offsetPx={96} />
         <PromoModal promo={promo} />
-        <div className="flex flex-1 flex-col">{children}</div>
+        <main id="contenu" className="flex flex-1 flex-col">
+          {children}
+        </main>
 
         <SiteFooter>
               <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-600 sm:justify-start">
@@ -163,7 +187,8 @@ export default async function RootLayout({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/img/lc-development.webp"
-                alt="LC Development"
+                // Décoratif : le texte « LC Development » est déjà dans le lien.
+                alt=""
                 width={18}
                 height={18}
                 className="h-[18px] w-[18px]"

@@ -90,6 +90,7 @@ export default async function ItemDetail({
                 src={imageUrl}
                 alt=""
                 aria-hidden="true"
+                decoding="async"
                 className="absolute inset-0 h-full w-full scale-125 object-cover opacity-50 blur-2xl"
               />
             ) : null}
@@ -97,6 +98,8 @@ export default async function ItemDetail({
               <Media
                 src={imageUrl}
                 alt={title}
+                // Image principale de la fiche = élément LCP : jamais différée.
+                priority
                 // Packshot : image entière, sans recadrage.
                 className="h-full w-full !object-contain drop-shadow-[0_18px_30px_rgba(40,30,15,0.35)] transition-transform duration-500 group-hover:scale-[1.03]"
               />

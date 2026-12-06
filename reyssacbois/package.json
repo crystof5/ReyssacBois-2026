@@ -12,38 +12,43 @@
     "test:smtp": "node scripts/test-smtp.js"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.971.0",
-    "@prisma/client": "^6.19.2",
-    "@tiptap/extension-color": "^3.16.0",
-    "@tiptap/extension-link": "^3.16.0",
-    "@tiptap/extension-text-style": "^3.16.0",
-    "@tiptap/extension-underline": "^3.16.0",
-    "@tiptap/react": "^3.16.0",
-    "@tiptap/starter-kit": "^3.16.0",
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@prisma/client": "^6.19.3",
+    "@tiptap/core": "3.35.1",
+    "@tiptap/extension-color": "3.35.1",
+    "@tiptap/extension-link": "3.35.1",
+    "@tiptap/extension-text-style": "3.35.1",
+    "@tiptap/extension-underline": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "bcryptjs": "^3.0.3",
-    "csv-parse": "^6.1.0",
-    "next": "16.1.3",
-    "nodemailer": "^7.0.12",
-    "prisma": "^6.19.2",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "sanitize-html": "^2.17.0",
-    "sharp": "^0.34.5"
+    "next": "16.4.6",
+    "nodemailer": "^10.6.3",
+    "prisma": "^6.19.3",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "sanitize-html": "^2.18.2",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
-    "@types/nodemailer": "^7.0.5",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@types/sanitize-html": "^2.16.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/sanitize-html": "^2.16.2",
+    "csv-parse": "^7.0.3",
     "eslint": "^9",
-    "eslint-config-next": "16.1.3",
-    "tailwindcss": "^4",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "^4.3.5",
     "ts-node": "^10.9.2",
     "typescript": "^5"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.js"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "deepmerge-ts": "8.0.2"
   }
 }

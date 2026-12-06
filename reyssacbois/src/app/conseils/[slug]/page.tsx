@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
+import { buildOpenGraph } from "@/lib/meta"
 import Container from "@/components/ui/Container"
 import PageHeader, { PageCard } from "@/components/pages/PageHeader"
 import FaqSection from "@/components/pages/FaqSection"
@@ -13,6 +14,13 @@ import { absoluteUrl } from "@/lib/seo"
 
 type Params = { params: Promise<{ slug: string }> }
 
+// ISR à la demande : chaque page est générée à sa première visite puis servie depuis le
+// cache CDN (et régénérée en arrière-plan). Sans cette fonction, la route serait rendue
+// côté serveur à CHAQUE requête.
+export async function generateStaticParams() {
+  return []
+}
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const article = await getPublishedArticle((await params).slug)
   if (!article) return { robots: { index: false, follow: false } }
@@ -20,13 +28,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: article.metaTitle,
     description: article.description,
     alternates: { canonical: `/conseils/${article.slug}` },
-    openGraph: {
+    openGraph: buildOpenGraph({
       title: article.title,
       description: article.description,
       url: `/conseils/${article.slug}`,
       type: "article",
       publishedTime: article.publishedAt,
-    },
+    }),
   }
 }
 

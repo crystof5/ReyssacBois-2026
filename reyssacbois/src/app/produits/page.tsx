@@ -3,12 +3,19 @@ import { getCategoriesTree } from "@/lib/categories"
 import Breadcrumb from "@/components/Breadcrumb"
 import CategoryCard from "@/components/CategoryCard"
 import type { Metadata } from "next"
+import { buildOpenGraph } from "@/lib/meta"
 
 export const metadata: Metadata = {
   title: "Catalogue bois à Agen – Charpente, panneaux, menuiserie",
   description:
     "Catalogue Reyssac Bois à Boé près d'Agen : bois de charpente, contreplaqués et panneaux, bois de menuiserie, parquet, lambris, bardage, terrasses, quincaillerie.",
   alternates: { canonical: "/produits" },
+  openGraph: buildOpenGraph({
+    title: "Catalogue bois à Agen – Reyssac Bois",
+    description:
+      "Bois de charpente, contreplaqués et panneaux, bois de menuiserie, parquet, lambris, bardage, terrasses et quincaillerie à Boé, près d'Agen.",
+    url: "/produits",
+  }),
 }
 
 type Node = { id: string; name: string; slug: string; children?: Node[] }

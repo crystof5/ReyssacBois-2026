@@ -7,9 +7,14 @@ type MediaProps = {
   src?: string | null
   alt: string
   className?: string
+  /**
+   * Image principale visible dès l'arrivée (LCP : photo produit, catégorie…).
+   * Chargée immédiatement avec une priorité réseau haute au lieu d'être différée.
+   */
+  priority?: boolean
 }
 
-export default function Media({ src, alt, className = "" }: MediaProps) {
+export default function Media({ src, alt, className = "", priority = false }: MediaProps) {
   const [failed, setFailed] = useState(false)
 
   // Pas de photo (ou image cassée) : visuel bois plutôt qu'une icône "image" générique.
@@ -23,7 +28,9 @@ export default function Media({ src, alt, className = "" }: MediaProps) {
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
+      decoding="async"
       className={`h-full w-full object-cover ${className}`}
       onError={() => setFailed(true)}
     />

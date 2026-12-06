@@ -41,6 +41,8 @@ export async function reorderTopCategoriesAction(ids: string[]): Promise<ActionR
   revalidatePath("/admin/categories")
   revalidatePath("/categories", "layout")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   return { ok: true }
 }
 
@@ -77,6 +79,8 @@ export async function reorderCategoryChildrenAction(
   revalidatePath("/admin/categories")
   revalidatePath("/categories", "layout")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   return { ok: true }
 }
 
@@ -103,6 +107,8 @@ export async function reorderProductsAction(ids: string[]): Promise<ActionResult
 
   revalidatePath("/admin/produits")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   revalidatePath("/categories", "layout")
   return { ok: true }
 }
@@ -140,6 +146,8 @@ export async function reorderCategoryProductsAction(
 
   revalidatePath(`/admin/categories/${category}`)
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   revalidatePath("/categories", "layout")
   return { ok: true }
 }

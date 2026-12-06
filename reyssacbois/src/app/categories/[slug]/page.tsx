@@ -12,6 +12,9 @@ import { unstable_cache } from "next/cache"
 import RichText from "@/components/ui/RichText"
 import Media from "@/components/ui/Media"
 import ItemDetail from "@/components/catalog/ItemDetail"
+import { JsonLd, BUSINESS_ID, WEBSITE_ID } from "@/components/JsonLd"
+import { absoluteUrl } from "@/lib/seo"
+import { buildOpenGraph } from "@/lib/meta"
 
 type CategoryNode = {
   id: string
@@ -86,6 +89,13 @@ async function getProductsForCategory(categoryId: string) {
   return await getProductsForCategoryCached(categoryId)
 }
 
+// ISR à la demande : chaque page est générée à sa première visite puis servie depuis le
+// cache CDN (et régénérée en arrière-plan). Sans cette fonction, la route serait rendue
+// côté serveur à CHAQUE requête.
+export async function generateStaticParams() {
+  return []
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -108,13 +118,12 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical: `/categories/${slug}` },
-    openGraph: {
+    openGraph: buildOpenGraph({
       title,
       description,
       url: `/categories/${slug}`,
-      type: "website",
       images: category.imageUrl ? [{ url: category.imageUrl, alt: category.name }] : undefined,
-    },
+    }),
   }
 }
 
@@ -147,8 +156,43 @@ export default async function CategoryPage({
   const isLeafWithoutProducts = children.length === 0 && products.length === 0
   const parent = breadcrumb.length > 1 ? breadcrumb[breadcrumb.length - 2] : null
 
+  // CollectionPage + ItemList : décrit explicitement le contenu de la page (sous-catégories,
+  // produits) aux moteurs de recherche et aux assistants IA.
+  const pageUrl = absoluteUrl(`/categories/${slug}`)
+  const listItems = [
+    ...children.map((c) => ({ name: c.name, url: absoluteUrl(`/categories/${c.slug}`) })),
+    ...products.map((p) => ({ name: p.name, url: absoluteUrl(`/produits/${p.slug}`) })),
+  ]
+  const collectionLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": `${pageUrl}#page`,
+    url: pageUrl,
+    name: category.name,
+    description: getCategorySeo(slug, breadcrumb).description,
+    inLanguage: "fr-FR",
+    isPartOf: { "@id": WEBSITE_ID },
+    publisher: { "@id": BUSINESS_ID },
+    ...(category.imageUrl ? { primaryImageOfPage: category.imageUrl } : {}),
+    ...(listItems.length
+      ? {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: listItems.length,
+            itemListElement: listItems.map((it, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: it.name,
+              url: it.url,
+            })),
+          },
+        }
+      : {}),
+  }
+
   return (
     <div>
+      <JsonLd data={collectionLd} />
       {/* ✅ BREADCRUMB ICI */}
       <div className="hidden md:block">
         <Breadcrumb
@@ -182,7 +226,7 @@ export default async function CategoryPage({
                 <div className="group/photo w-full sm:w-56 [perspective:800px]">
                   <div className="overflow-hidden rounded-xl shadow-[0_2px_4px_rgba(60,40,15,0.12),0_14px_28px_-12px_rgba(60,40,15,0.45)] ring-1 ring-black/10 transition duration-500 ease-out group-hover/photo:[transform:rotateY(-6deg)_rotateX(3deg)_scale(1.05)] group-hover/photo:shadow-[0_6px_10px_rgba(60,40,15,0.15),0_30px_50px_-18px_rgba(60,40,15,0.55)] group-active/photo:scale-[0.98]">
                     <div className="aspect-[16/9] w-full sm:aspect-[4/3]">
-                      <Media src={category.imageUrl} alt={category.name} className="rb-kenburns h-full w-full object-cover" />
+                      <Media src={category.imageUrl} alt={category.name} priority className="rb-kenburns h-full w-full object-cover" />
                     </div>
                   </div>
                 </div>

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { Metadata } from "next"
+import { buildOpenGraph } from "@/lib/meta"
 import Container from "@/components/ui/Container"
 import ContactForm from "@/components/ContactForm"
 import MapEmbed from "@/components/MapEmbed"
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   description:
     "Contactez Reyssac Bois, négoce de bois à Boé près d'Agen : 05 53 96 15 97, 1250 Avenue du Docteur Jean Noguès. Devis, conseil, horaires et itinéraire.",
   alternates: { canonical: "/contact" },
-  openGraph: { title: "Contact et accès – Reyssac Bois", url: "/contact" },
+  openGraph: buildOpenGraph({ title: "Contact et accès – Reyssac Bois", url: "/contact" }),
 }
 
 const HOURS = [

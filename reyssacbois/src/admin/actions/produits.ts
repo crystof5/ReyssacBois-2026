@@ -196,6 +196,8 @@ export async function updateProduitAction(formData: FormData) {
   revalidatePath("/admin/produits")
   revalidatePath(`/admin/produits/${id}`)
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   revalidatePath(`/produits/${slug}`)
   revalidatePath("/categories", "layout")
   redirect(
@@ -236,6 +238,8 @@ export async function deleteProduitIfOrphanAction(formData: FormData) {
 
   revalidatePath("/admin/produits")
   revalidatePath("/produits", "layout")
+  // ISR : l'accueil et le footer (catégories phares) affichent aussi le catalogue.
+  revalidatePath("/", "layout")
   revalidatePath("/categories", "layout")
   redirect("/admin/produits")
 }

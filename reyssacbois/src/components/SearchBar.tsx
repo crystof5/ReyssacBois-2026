@@ -220,7 +220,7 @@ export default function SearchBar({
             // laisse le temps au clic sur un lien
             window.setTimeout(() => setOpen(false), 150)
           }}
-          className={`min-w-0 flex-1 bg-transparent text-sm outline-none ${inputClass}`}
+          className={`min-w-0 flex-1 bg-transparent text-base md:text-sm outline-none ${inputClass}`}
           placeholder={ph}
           aria-label={ph}
         />

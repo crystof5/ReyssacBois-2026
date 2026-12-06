@@ -96,7 +96,7 @@ export function GooglePreview({ title, description, path }: { title: string; des
       <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">Aperçu Google</p>
       <div className="mt-2 flex items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/android-chrome-192x192.png" alt="" className="h-6 w-6 rounded-full ring-1 ring-line" />
+        <img src="/img/logo-reyssac-bois-96.webp" alt="" className="h-6 w-6 rounded-full ring-1 ring-line" />
         <div className="min-w-0 leading-tight">
           <p className="text-xs text-[#202124]">Reyssac Bois</p>
           <p className="truncate text-[11px] text-[#4d5156]">https://www.reyssacbois.fr{path}</p>

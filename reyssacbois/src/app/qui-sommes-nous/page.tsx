@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { Metadata } from "next"
+import { buildOpenGraph } from "@/lib/meta"
 import Container from "@/components/ui/Container"
 import Media from "@/components/ui/Media"
 import RichText from "@/components/ui/RichText"
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   description:
     "Reyssac Bois, entreprise familiale depuis 1850 à Boé près d'Agen : de la scierie au négoce de bois, cinq générations au service des particuliers et des pros.",
   alternates: { canonical: "/qui-sommes-nous" },
-  openGraph: { title: "Reyssac Bois, négoce de bois familial depuis 1850", url: "/qui-sommes-nous" },
+  openGraph: buildOpenGraph({ title: "Reyssac Bois, négoce de bois familial depuis 1850", url: "/qui-sommes-nous" }),
 }
 
 // Faits repris de l'historique publié sur le site (section "Une histoire de famille").

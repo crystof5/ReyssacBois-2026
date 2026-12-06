@@ -6,7 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation"
 export default function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get("redirect") || "/admin"
+  // Uniquement un chemin interne à l'admin : un lien piégé « ?redirect=https://… » ne doit pas
+  // renvoyer l'admin vers un faux site juste après sa connexion (redirection ouverte).
+  const rawRedirect = searchParams.get("redirect") ?? ""
+  const redirectTo = /^\/admin(?:[/?#]|$)/.test(rawRedirect) ? rawRedirect : "/admin"
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")

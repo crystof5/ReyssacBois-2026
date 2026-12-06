@@ -27,11 +27,41 @@ function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
+type GrecaptchaLike = {
+  ready?: (cb: () => void) => void
+  execute?: (siteKey: string, opts: { action: string }) => Promise<string>
+}
+
+function getGrecaptcha(): GrecaptchaLike | undefined {
+  return (window as unknown as { grecaptcha?: GrecaptchaLike }).grecaptcha
+}
+
+/** Attend que le script reCAPTCHA (chargé à la demande) soit disponible. */
+async function waitForGrecaptcha(timeoutMs = 10000): Promise<GrecaptchaLike> {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    const g = getGrecaptcha()
+    if (g?.execute) return g
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw new Error("reCAPTCHA n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.")
+}
+
+const INPUT_CLASS =
+  // 16px sur mobile : en dessous, iOS zoome automatiquement sur le champ au focus.
+  "w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-base sm:text-sm outline-none focus:ring-2 focus:ring-green-600/20"
+
 export default function ContactForm() {
   const [form, setForm] = useState<FormState>(initialState)
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
   const [error, setError] = useState<string | null>(null)
+  // reCAPTCHA (~400 Ko de JS tiers) chargé seulement quand l'utilisateur commence
+  // à remplir le formulaire, et non à chaque affichage de la page (perf mobile).
+  const [loadRecaptcha, setLoadRecaptcha] = useState(false)
   const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY
+  const requestRecaptcha = () => {
+    if (!loadRecaptcha) setLoadRecaptcha(true)
+  }
 
   const canSubmit = useMemo(() => {
     if (status === "loading") return false
@@ -44,23 +74,16 @@ export default function ContactForm() {
   }, [form, recaptchaSiteKey, status])
 
   async function executeRecaptchaV3(siteKey: string) {
-    const grecaptcha = (window as unknown as {
-      grecaptcha?: {
-        ready?: (cb: () => void) => void
-        execute?: (siteKey: string, opts: { action: string }) => Promise<string>
-      }
-    }).grecaptcha
-
-    if (!grecaptcha?.execute) {
-      throw new Error("reCAPTCHA n’est pas chargé.")
-    }
+    // Cas limite : envoi sans interaction préalable détectée (autocomplétion…).
+    setLoadRecaptcha(true)
+    const grecaptcha = await waitForGrecaptcha()
 
     // Recommandé par Google pour s’assurer que la lib est prête
     if (grecaptcha.ready) {
       await new Promise<void>((resolve) => grecaptcha.ready?.(resolve))
     }
 
-    return grecaptcha.execute(siteKey, { action: "contact" })
+    return grecaptcha.execute!(siteKey, { action: "contact" })
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -121,12 +144,19 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form
+      onSubmit={onSubmit}
+      onFocusCapture={requestRecaptcha}
+      onPointerDownCapture={requestRecaptcha}
+      className="space-y-5"
+    >
       {recaptchaSiteKey ? (
-        <Script
-          src={`https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(recaptchaSiteKey)}`}
-          strategy="afterInteractive"
-        />
+        loadRecaptcha ? (
+          <Script
+            src={`https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(recaptchaSiteKey)}`}
+            strategy="afterInteractive"
+          />
+        ) : null
       ) : (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           reCAPTCHA n&apos;est pas configuré. Ajoute{" "}
@@ -166,7 +196,7 @@ export default function ContactForm() {
           <input
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-600/20"
+            className={INPUT_CLASS}
             placeholder="Votre nom"
             autoComplete="name"
             required
@@ -177,8 +207,9 @@ export default function ContactForm() {
           <input
             value={form.email}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-600/20"
+            className={INPUT_CLASS}
             placeholder="vous@exemple.com"
+            type="email"
             autoComplete="email"
             inputMode="email"
             required
@@ -191,7 +222,7 @@ export default function ContactForm() {
           <input
             value={form.company}
             onChange={(e) => setForm((f) => ({ ...f, company: e.target.value }))}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-600/20"
+            className={INPUT_CLASS}
             placeholder="Optionnel"
             autoComplete="organization"
           />
@@ -201,8 +232,9 @@ export default function ContactForm() {
           <input
             value={form.phone}
             onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-600/20"
+            className={INPUT_CLASS}
             placeholder="Optionnel"
+            type="tel"
             autoComplete="tel"
             inputMode="tel"
           />
@@ -213,7 +245,7 @@ export default function ContactForm() {
         <input
           value={form.subject}
           onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
-          className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-600/20"
+          className={INPUT_CLASS}
           placeholder="Demande d’info / devis / disponibilité…"
         />
       </Field>
@@ -222,7 +254,7 @@ export default function ContactForm() {
         <textarea
           value={form.message}
           onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-          className="min-h-32 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-600/20"
+          className={`min-h-32 ${INPUT_CLASS}`}
           placeholder="Décrivez votre besoin (dimensions, quantités, délais…)."
           required
         />
@@ -231,7 +263,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={!canSubmit}
-        className="inline-flex w-full items-center justify-center rounded-lg bg-green-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-green-800 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-green-600/30"
+        className="inline-flex w-full items-center justify-center rounded-lg bg-green-700 px-4 py-3 text-base sm:text-sm font-semibold text-white shadow-sm hover:bg-green-800 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-green-600/30"
       >
         {status === "loading" ? "Envoi en cours…" : "Envoyer"}
       </button>

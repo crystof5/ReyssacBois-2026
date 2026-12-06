@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import ProjectsCarousel from "@/components/ProjectsCarousel";
 import RichText from "@/components/ui/RichText";
@@ -16,6 +17,31 @@ import MapEmbed from "@/components/MapEmbed";
 import Container from "@/components/ui/Container";
 import Media from "@/components/ui/Media";
 import { getFeaturedCategoryLinks } from "@/lib/featuredCategories";
+import { getCategoriesTree } from "@/lib/categories";
+import { JsonLd } from "@/components/JsonLd";
+import { richHtmlToPlainText } from "@/lib/richHtml";
+import { buildOpenGraph } from "@/lib/meta";
+import { BUSINESS, BUSINESS_ADDRESS_ONE_LINE } from "@/lib/business";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: buildOpenGraph({
+    title: "Reyssac Bois – Négoce et vente de bois à Agen depuis 1850",
+    description:
+      "Négoce familial et ancienne scierie à Boé, aux portes d'Agen : charpente, contreplaqués, panneaux, menuiserie, bardage, terrasses. Découpe sur mesure et livraison.",
+    url: "/",
+  }),
+};
+
+type SlugNode = { slug: string; children?: SlugNode[] };
+
+function collectSlugs(nodes: SlugNode[], out = new Set<string>()): Set<string> {
+  for (const n of nodes) {
+    out.add(n.slug);
+    if (n.children?.length) collectSlugs(n.children, out);
+  }
+  return out;
+}
 
 export default async function Home() {
   const [
@@ -27,6 +53,8 @@ export default async function Home() {
     faq,
     contactInfo,
     featuredLinks,
+    heroImage,
+    categoriesTree,
   ] = await Promise.all([
     getSiteImage(SITE_KEYS.homeFamily),
     getSiteImage(SITE_KEYS.aboutHistory),
@@ -36,7 +64,43 @@ export default async function Home() {
     getHomeFaqSettings(),
     getContactInfoSettings(),
     getFeaturedCategoryLinks(),
+    getSiteImage(SITE_KEYS.homeHero),
+    getCategoriesTree(),
   ]);
+
+  // Services mis en avant (maillage interne vers les pages services) :
+  // les entrées liées à une catégorie ne s'affichent que si elle est visible.
+  const visibleSlugs = collectSlugs(categoriesTree as unknown as SlugNode[]);
+  const serviceCards = [
+    {
+      href: "/livraison-bois",
+      title: "Livraison de bois",
+      text: "Sur chantier ou à domicile : agglomération d'Agen, Lot-et-Garonne, Gers, Tarn-et-Garonne.",
+    },
+    {
+      href: "/decoupe-panneaux-sur-mesure",
+      title: "Découpe sur mesure",
+      text: "Contreplaqué, OSB, MDF, aggloméré… découpés à vos cotes dans notre atelier.",
+    },
+    visibleSlugs.has("debit-sur-liste")
+      ? {
+          href: "/categories/debit-sur-liste",
+          title: "Débit de bois sur liste",
+          text: "Sections et longueurs hors standard, dans l'esprit de la scierie familiale.",
+        }
+      : visibleSlugs.has("fabrication-sur-mesure")
+        ? {
+            href: "/categories/fabrication-sur-mesure",
+            title: "Fabrication sur mesure",
+            text: "Des pièces réalisées à la demande dans notre atelier de Boé.",
+          }
+        : null,
+    {
+      href: "/conseils",
+      title: "Conseils bois",
+      text: "Choisir son contreplaqué, sa section de charpente, son bardage ou sa terrasse.",
+    },
+  ].filter((s): s is { href: string; title: string; text: string } => Boolean(s));
 
   // Fallbacks: utiliser un asset existant dans /public pour éviter des 404 si les settings ne sont pas encore remplis.
   const familyImage = family ?? {
@@ -190,17 +254,28 @@ export default async function Home() {
       x.isVisible &&
       (x.question?.trim() || x.answer?.trim() || (x.answerHtml ?? "").trim())
   );
+  // Réponse texte du JSON-LD : la version riche (HTML) si elle existe, sinon le texte brut.
+  // Avant : seul `answer` était utilisé -> réponse vide dans le balisage quand l'admin
+  // n'avait rempli que l'éditeur riche.
+  const faqLdItems = faqItems
+    .map((it) => ({
+      question: (it.question ?? "").trim(),
+      answer: (it.answerHtml ?? "").trim()
+        ? richHtmlToPlainText(it.answerHtml ?? "")
+        : (it.answer ?? "").trim(),
+    }))
+    .filter((it) => it.question && it.answer);
   const faqLdJson =
-    faqIsVisible && faqItems.length
+    faqIsVisible && faqLdItems.length
       ? {
           "@context": "https://schema.org",
           "@type": "FAQPage",
-          mainEntity: faqItems.map((it) => ({
+          mainEntity: faqLdItems.map((it) => ({
             "@type": "Question",
             name: it.question,
             acceptedAnswer: {
               "@type": "Answer",
-              text: (it.answer ?? "").trim(),
+              text: it.answer,
             },
           })),
         }
@@ -211,32 +286,46 @@ export default async function Home() {
       {/* ACCUEIL / HERO */}
       <section
         id="accueil"
-        className="relative overflow-hidden scroll-mt-24 min-h-[58vh]"
+        className="relative overflow-hidden scroll-mt-24 sm:min-h-[58vh]"
       >
-        {/* Le fond d'écran (photo hero DB) est désormais géré globalement via CSS var --rb-bg-image */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/40 to-transparent" />
+        {/* Desktop : la photo hero est le fond global (CSS var --rb-bg-image).
+            Mobile : pas de fond photo global (perf) -> la photo est affichée nette ici, en <img>
+            prioritaire (élément LCP). Même URL que le fond desktop : un seul téléchargement. */}
+        {heroImage?.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={heroImage.src}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover md:hidden"
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/60 md:from-black/65 md:via-black/40 md:to-transparent" />
         <div className="absolute inset-0 bg-[radial-gradient(900px_circle_at_20%_15%,rgba(34,197,94,0.20),transparent_60%)]" />
 
-        <Container className="relative z-10 py-16 sm:py-24 lg:py-28">
-          <div className="max-w-3xl rounded-3xl border border-white/10 bg-black/25 p-6 sm:p-8 backdrop-blur shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)]">
+        <Container className="relative z-10 py-8 sm:py-24 lg:py-28">
+          <div className="max-w-3xl rounded-3xl border border-white/10 bg-black/35 p-5 sm:bg-black/25 sm:p-8 backdrop-blur shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)]">
             {heroBadgeVisible ? (
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wide text-white/90 backdrop-blur">
-                <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_0_6px_rgba(34,197,94,0.15)]" />
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 sm:px-4 sm:py-2 text-xs font-semibold tracking-wide text-white/90 backdrop-blur">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-green-400 shadow-[0_0_0_6px_rgba(34,197,94,0.15)]" />
                 {heroBadgeText}
               </p>
             ) : null}
 
-            <h1 className="mt-6 text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white">
+            <h1 className="mt-4 sm:mt-6 text-[2.15rem] leading-tight sm:text-5xl lg:text-6xl font-bold tracking-tight text-white">
               {heroTitle}
-              <span className="mt-3 block text-lg sm:text-2xl font-semibold tracking-normal text-white/85">
+              <span className="mt-2 sm:mt-3 block text-lg sm:text-2xl font-semibold tracking-normal text-white/85">
                 Négoce et vente de bois à Agen (Boé)
               </span>
             </h1>
-            <p className="mt-5 text-lg sm:text-xl text-white/90 leading-relaxed">
+            <p className="mt-3 sm:mt-5 text-base sm:text-xl text-white/90 leading-relaxed">
               {heroSubtitle}
             </p>
 
-            <div className="mt-8 flex flex-col sm:flex-row gap-3">
+            <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3">
               <Link
                 href="/produits"
                 className="rb-press inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3 text-sm font-semibold text-gray-900 shadow-[0_18px_45px_-28px_rgba(0,0,0,0.85)] ring-1 ring-white/30 transition hover:-translate-y-0.5 hover:bg-white/95 hover:ring-white/50"
@@ -254,12 +343,80 @@ export default async function Home() {
             </div>
 
             {heroHighlights.length ? (
-              <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              // 3 colonnes dès le mobile : ~150px de hauteur gagnés au-dessus de la ligne de flottaison.
+              <div className="mt-6 sm:mt-10 grid grid-cols-3 gap-2 sm:gap-3">
                 {heroHighlights.slice(0, 3).map((h, idx) => (
                   <HeroPill key={idx} title={h.title} desc={h.desc} />
                 ))}
               </div>
             ) : null}
+          </div>
+        </Container>
+      </section>
+
+      {/* EN BREF : passage factuel autoportant (qui, quoi, où, depuis quand, pour qui).
+          Utile aux visiteurs mobiles (adresse/horaires/téléphone sans descendre au footer)
+          et aux moteurs IA qui citent des passages courts et précis. */}
+      <section aria-labelledby="en-bref" className="pt-8 sm:pt-14">
+        <Container>
+          <div className="rounded-3xl border border-white/15 bg-white/60 p-5 sm:p-7 backdrop-blur shadow-sm ring-1 ring-black/5">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+              <div>
+                <p className="text-xs font-semibold tracking-wide text-green-800/90">EN BREF</p>
+                <h2 id="en-bref" className="mt-2 text-2xl sm:text-3xl font-bold text-gray-900">
+                  Votre négoce de bois à Agen depuis {BUSINESS.foundingYear}
+                </h2>
+                <p className="mt-3 text-base leading-relaxed text-gray-700">
+                  <strong className="font-semibold text-gray-900">{BUSINESS.name}</strong> est un
+                  négoce de bois familial installé à Boé, aux portes d&apos;Agen (Lot-et-Garonne).
+                  Fondée en {BUSINESS.foundingYear}, scierie jusqu&apos;en 1970 puis négoce, l&apos;entreprise
+                  vend aux particuliers comme aux professionnels du bois de charpente, des
+                  contreplaqués et panneaux, du bois de menuiserie, du parquet, du lambris, du
+                  bardage, des terrasses et de la quincaillerie, avec découpe sur mesure et livraison.
+                </p>
+              </div>
+
+              <dl className="grid grid-cols-2 gap-2 sm:gap-3 text-sm">
+                <div className="rounded-2xl border border-gray-200/70 bg-white/70 p-3 sm:p-4">
+                  <dt className="font-semibold text-green-800">Adresse</dt>
+                  <dd className="mt-1 text-gray-800">
+                    <a
+                      href={BUSINESS.mapsUrl}
+                      target="_blank"
+                      rel="noopener"
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {BUSINESS_ADDRESS_ONE_LINE}
+                    </a>
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-gray-200/70 bg-white/70 p-3 sm:p-4">
+                  <dt className="font-semibold text-green-800">Horaires</dt>
+                  <dd className="mt-1 text-gray-800">
+                    Lundi au vendredi
+                    <br />
+                    8h30–12h et 14h–18h
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-gray-200/70 bg-white/70 p-3 sm:p-4">
+                  <dt className="font-semibold text-green-800">Téléphone</dt>
+                  <dd className="mt-1">
+                    <a
+                      href={`tel:${BUSINESS.phoneE164}`}
+                      className="font-semibold text-gray-900 underline-offset-4 hover:underline"
+                    >
+                      {BUSINESS.phoneDisplay}
+                    </a>
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-gray-200/70 bg-white/70 p-3 sm:p-4">
+                  <dt className="font-semibold text-green-800">Livraison</dt>
+                  <dd className="mt-1 text-gray-800">
+                    Agen, Lot-et-Garonne, Gers, Tarn-et-Garonne
+                  </dd>
+                </div>
+              </dl>
+            </div>
           </div>
         </Container>
       </section>
@@ -440,6 +597,38 @@ export default async function Home() {
         </Container>
       </section>
 
+      {/* SERVICES : maillage interne vers les pages services (livraison, découpe…). */}
+      {serviceCards.length ? (
+        <section aria-labelledby="services" className="pb-14 sm:pb-20">
+          <Container>
+            <div className="flex flex-col items-center text-center">
+              <p className="text-xs font-semibold tracking-wide text-green-800/90">SERVICES</p>
+              <h2 id="services" className="mt-2 text-2xl sm:text-3xl font-bold text-gray-900">
+                Bien plus qu&apos;un dépôt de bois
+              </h2>
+            </div>
+            <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {serviceCards.map((s) => (
+                <li key={s.href}>
+                  <Link
+                    href={s.href}
+                    className="group rb-depth-shadow rb-depth-hover flex h-full flex-col rounded-2xl border border-gray-200/70 bg-white/60 p-5 ring-1 ring-black/5 backdrop-blur hover:bg-white/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600/30"
+                  >
+                    <span className="text-base font-bold text-gray-900 group-hover:text-green-800">
+                      {s.title}
+                    </span>
+                    <span className="mt-1.5 text-sm leading-relaxed text-gray-700">{s.text}</span>
+                    <span className="mt-auto pt-3 text-sm font-semibold text-green-800">
+                      En savoir plus <span aria-hidden="true">→</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </section>
+      ) : null}
+
       {/* QUI SOMMES-NOUS */}
       <section
         id="qui-sommes-nous"
@@ -550,12 +739,7 @@ export default async function Home() {
 
       {faqIsVisible ? (
         <section id="faq" className="py-14 sm:py-20 scroll-mt-24">
-          {faqLdJson ? (
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLdJson) }}
-            />
-          ) : null}
+          {faqLdJson ? <JsonLd data={faqLdJson} /> : null}
 
           <Container>
             <div className="rounded-3xl border border-white/15 bg-white/50 backdrop-blur p-6 sm:p-7 shadow-sm ring-1 ring-black/5">
@@ -731,9 +915,9 @@ function TeaserCard({
 
 function HeroPill({ title, desc }: { title: string; desc: string }) {
   return (
-    <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-      <p className="text-sm font-semibold text-white">{title}</p>
-      <p className="text-xs text-white/80">{desc}</p>
+    <div className="rounded-2xl border border-white/15 bg-white/10 px-2.5 py-2 sm:px-4 sm:py-3 backdrop-blur">
+      <p className="text-[13px] sm:text-sm font-semibold leading-tight text-white">{title}</p>
+      <p className="mt-0.5 text-[11px] sm:text-xs leading-snug text-white/80">{desc}</p>
     </div>
   );
 }
@@ -751,7 +935,7 @@ function FaqItem({ q, a, isHtml }: { q: string; a: string; isHtml?: boolean }) {
               {q}
             </p>
             <p className="mt-1 text-xs text-gray-500">
-              Cliquer pour afficher la réponse
+              Afficher la réponse
             </p>
           </div>
           <span

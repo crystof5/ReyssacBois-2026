@@ -37,7 +37,10 @@ export async function GET() {
 - Téléphone : ${BUSINESS.phoneDisplay}
 - E-mail : ${BUSINESS.email}
 - Horaires : ${BUSINESS.openingHours.display}. Fermé le samedi et le dimanche.
+- Fondation : ${BUSINESS.foundingYear}, entreprise familiale (scierie jusqu'en 1970, négoce de bois depuis), cinq générations
 - Clientèle : particuliers, artisans, entreprises, collectivités
+- Prix : non affichés en ligne ; communiqués sur devis (téléphone, e-mail, formulaire de contact) ou au comptoir du dépôt
+- Fiche Google : ${BUSINESS.googleBusinessUrl}
 - Services : conseil, retrait sur place, débit de bois sur liste, découpe de panneaux sur mesure, travail à façon (rabotage, collage, ponçage), fabrication sur mesure, livraison
 - Zone prioritaire : ${AGEN_AREA_CITIES.join(", ")}
 - Livraison : tout le Lot-et-Garonne (47), le Gers (32) et le Tarn-et-Garonne (82) ; plus loin sur devis (${EXTENDED_DELIVERY_CITIES.join(", ")})
@@ -63,6 +66,7 @@ ${articles.map((a) => `- [${a.title}](${absoluteUrl(`/conseils/${a.slug}`)}): ${
 - [Contact et accès](${absoluteUrl("/contact")}): téléphone, e-mail, adresse, horaires, itinéraire
 - [Accueil et FAQ](${absoluteUrl("/")}): présentation, questions fréquentes
 - [Mentions légales](${absoluteUrl("/mentions-legales")})
+- [Plan du site (XML)](${absoluteUrl("/sitemap.xml")})
 `
 
   return new Response(body, {

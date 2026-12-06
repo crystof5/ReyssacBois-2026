@@ -223,8 +223,8 @@ export async function POST(req: Request) {
     const smtpName =
       normalizeSmtpName(process.env.SMTP_NAME || "") ||
       normalizeSmtpName(process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "") ||
-      normalizeSmtpName(req.headers.get("host") || "") ||
-      "localhost"
+      // Pas l'en-tête Host : il vient du visiteur et finirait dans la commande EHLO.
+      "www.reyssacbois.fr"
 
     if (!smtpHost || !smtpUser || !smtpPass) {
       return NextResponse.json(

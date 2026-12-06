@@ -1,6 +1,7 @@
 import Breadcrumb from "@/components/Breadcrumb"
 import CategoryCard from "@/components/CategoryCard"
 import type { Metadata } from "next"
+import { buildOpenGraph } from "@/lib/meta"
 import { getCategoriesTree } from "@/lib/categories"
 
 export const metadata: Metadata = {
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
   description:
     "Familles de produits Reyssac Bois à Boé près d'Agen : charpente, panneaux et contreplaqués, bois de menuiserie, aménagements extérieurs, parquet, quincaillerie.",
   alternates: { canonical: "/categories" },
+  openGraph: buildOpenGraph({ title: "Catégories de bois et panneaux à Agen – Reyssac Bois", url: "/categories" }),
 }
 
 export default async function CategoriesIndexPage() {

@@ -143,10 +143,12 @@ const CATEGORY_SEO: Record<string, Omit<CategorySeo, "paragraphs"> & { paragraph
       "Envoyez-nous votre liste (sections, longueurs, quantités, essence : Douglas, mélèze, châtaignier, chêne…) : nous vous établissons un devis et préparons votre commande pour retrait à Boé ou livraison en Lot-et-Garonne, dans le Gers et le Tarn-et-Garonne.",
     ],
   },
+  // GSC (sept. 2026) : 557 impressions, position 6,5 mais CTR 0,5 %. Requêtes à intention
+  // « négoce / fournisseur / grossiste bois de menuiserie » -> on l'exprime dans le titre.
   "bois-de-menuiserie-ebenisterie": {
-    title: "Bois de menuiserie et d'ébénisterie à Agen",
+    title: "Négoce de bois de menuiserie et d'ébénisterie à Agen",
     description:
-      "Bois de menuiserie à Boé près d'Agen : chêne, châtaignier, frêne, hêtre, merisier, bois exotiques, sapin du Nord. Pour pros et particuliers.",
+      "Fournisseur de bois de menuiserie à Boé (Agen) : chêne, châtaignier, frêne, hêtre, merisier, exotiques, sapin du Nord. Rabotage, débit sur liste, livraison.",
     heading: "Bois de menuiserie à Agen",
     paragraphs: [
       "Menuisiers, ébénistes, agenceurs et passionnés trouvent chez Reyssac Bois, à Boé, des bois de pays (chêne, châtaignier, frêne blanc, hêtre, pin sans nœud, tilleul, merisier, peuplier, érable sycomore, poirier), des bois exotiques et du sapin du Nord.",

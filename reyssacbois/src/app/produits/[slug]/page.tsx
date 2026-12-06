@@ -3,7 +3,7 @@ import Breadcrumb from "@/components/Breadcrumb"
 import { getProductBreadcrumb } from "@/lib/breadcrumbs"
 import Link from "next/link"
 import type { Metadata } from "next"
-import { buildDescription } from "@/lib/meta"
+import { buildDescription, buildOpenGraph } from "@/lib/meta"
 import { prisma } from "@/lib/prisma"
 import { unstable_cache } from "next/cache"
 import { getCategoriesTree } from "@/lib/categories"
@@ -124,6 +124,13 @@ const getSiblingProductsCached = unstable_cache(
   { revalidate: 60 * 30, tags: ["sitemap"] },
 )
 
+// ISR à la demande : chaque page est générée à sa première visite puis servie depuis le
+// cache CDN (et régénérée en arrière-plan). Sans cette fonction, la route serait rendue
+// côté serveur à CHAQUE requête.
+export async function generateStaticParams() {
+  return []
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -166,13 +173,12 @@ export async function generateMetadata({
     description,
     alternates: { canonical: canonicalPath },
     robots: isCanonical ? undefined : { index: false, follow: true },
-    openGraph: {
+    openGraph: buildOpenGraph({
       title,
       description,
       url: canonicalPath,
-      type: "website",
       images: product.imageUrl ? [{ url: product.imageUrl, alt: product.name }] : undefined,
-    },
+    }),
   }
 }
 

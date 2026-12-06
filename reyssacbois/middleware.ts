@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getLegacyRedirect } from "@/lib/legacyRedirects"
+import { ADMIN_HINT_COOKIE } from "@/lib/adminHint"
 
 const ADMIN_SESSION_COOKIE = "rb_admin_session"
 
@@ -48,6 +49,20 @@ export async function middleware(request: NextRequest) {
       loginUrl.searchParams.set("redirect", pathname)
       return NextResponse.redirect(loginUrl)
     }
+
+    // Sessions ouvertes avant l'ajout du cookie indice : on le pose au passage
+    // (il n'affiche que le lien « Administration » de la navbar, sans valeur de sécurité).
+    if (!request.cookies.get(ADMIN_HINT_COOKIE)) {
+      const res = NextResponse.next()
+      res.cookies.set(ADMIN_HINT_COOKIE, "1", {
+        httpOnly: false,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 60 * 60 * 48,
+      })
+      return res
+    }
   }
 
   return NextResponse.next()
@@ -56,7 +71,9 @@ export async function middleware(request: NextRequest) {
 export const config = {
   // On applique les redirects legacy + canonicalisation sur tout le site,
   // et la protection d'admin reste conditionnelle (isAdminPath).
-  matcher: ["/:path*"],
+  // Sauf les fichiers de build (_next/static, _next/image) : toujours servis sur www, sans
+  // slash final ni ancienne URL, ils représentent l'essentiel des requêtes (coût + latence).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 }
 
 

@@ -468,7 +468,7 @@ export default function SidebarCategories({
               <div className="flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/img/android-chrome-192x192.png"
+                  src="/img/logo-reyssac-bois-96.webp"
                   alt="Reyssac Bois"
                   className="h-8 w-8 rounded-full"
                 />

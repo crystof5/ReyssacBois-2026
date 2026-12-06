@@ -14,7 +14,7 @@ export default async function SiteFooter({ children }: { children?: React.ReactN
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/img/android-chrome-192x192.png"
+                src="/img/logo-reyssac-bois-96.webp"
                 alt="Logo Reyssac Bois"
                 width={32}
                 height={32}

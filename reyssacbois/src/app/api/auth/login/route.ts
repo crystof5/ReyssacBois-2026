@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs"
 import crypto from "crypto"
 import { prisma } from "@/lib/prisma"
 import { ADMIN_SESSION_COOKIE, hashSessionToken } from "@/lib/adminAuth"
+import { ADMIN_HINT_COOKIE } from "@/lib/adminHint"
 
 export const runtime = "nodejs"
 
@@ -107,6 +108,14 @@ export async function POST(req: NextRequest) {
   const res = NextResponse.json({ ok: true })
   res.cookies.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires: expiresAt,
+  })
+  // Indice non sensible pour afficher le lien « Administration » côté client (pages en cache CDN).
+  res.cookies.set(ADMIN_HINT_COOKIE, "1", {
+    httpOnly: false,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
